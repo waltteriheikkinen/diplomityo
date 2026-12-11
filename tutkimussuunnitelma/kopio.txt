@@ -1,0 +1,103 @@
+\documentclass[utf8]{gradu3}
+% Jos työ on kandidaatintutkielma eikä pro gradu, käytä ylläolevan asemesta
+%\documentclass[utf8,bachelor]{gradu3}
+% Jos kirjoitat englanniksi, käytä ylläolevan asemesta
+%\documentclass[utf8,english]{gradu3}
+% tai
+%\documentclass[utf8,bachelor,english]{gradu3}
+
+\usepackage{graphicx} % kuvien mukaan ottamista varten
+
+\usepackage{amsmath} % hyödyllinen jos tekstisi sisältää matikkaa,
+% ei pakollinen
+
+\usepackage{booktabs} % hyvä kauniiden taulukoiden tekemiseen
+
+% HUOM! Tämän tulee olla viimeinen \usepackage koko dokumentissa!
+\usepackage[bookmarksopen,bookmarksnumbered,linktocpage]{hyperref}
+
+\addbibresource{references.bib} % Lähdetietokannan tiedostonimi
+
+\begin{document}
+	
+	\title{Tutkimussuunnitelma}
+	\studyline{Datatiede ja koneoppiminen}
+	\tiivistelma{Tämä sisältää diplomityön tutkimussuunnitelman}
+	
+	
+	\author{Waltteri Heikkinen}
+	% jos useita tekijöitä, anna useampi \author-komento
+	\supervisor{Hakala Ismo, Rautiainen Ilkka}
+	% jos useita ohjaajia, anna useampi \supervisor-komento
+	
+	% et tarvitse tätä riviä kandidaatin- tai pro gradu -tutkielmassa!
+	% diplomityössä jätä komento mukaan ja muuta sulkeiden sisään "diplomityö"
+	
+	% vaihda tämä rivi vastaamaan tutkinto-ohjelmaasi, huom. genetiivi ja
+	% iso alkukirjain
+	\subject{Tietojenkäsittelytieteen}
+	
+	\translatedtitle{Research plan}
+	
+	\avainsanat{XGBoost, Koneoppiminen, PM10, kalibrointi}
+	
+	\abstract{Tämä sisältää diplomityön tutkimussuunnitelman}
+	
+	\keywords{XGBoost, Koneoppiminen, PM10, kalibrointi}
+	
+	
+	\maketitle
+	
+	\mainmatter
+	
+	\chapter{Johdanto}
+	
+	Ilman pienhiukkaspitoisuus kertoo ilmanlaadusta, joka on suoraan yhteydessä esimerkiksi ihmisten terveyteen.
+	PM10 pitoisuuteen (hiukkaset joiden halkaisija on yli 10 mikrometriä) mittaamiseen on saatavilla halpoja ja helposti liikuteltavia sensoreita mutta niiden tarkkuus on huomattavasti heikompi kuin esimerkiksi ilmatieteenlaitoksen käyttämissä (ja kalliissa) laitteissa.
+	
+	Tutkimuksessa käytetään koneoppimista kalibroimaan halpojen ilman partikkeleiden määrää mittaavien sensoreiden (Sensirion SEN54) dataa. Tarkoitus on kouluttaa malli joka osaa korjata sensirionin mittalukemat vastaamaan paremmin ilmatieteenlaitoksen (Fidas 200 E) dataa. Kalibroinnin onnistuessa halpojen laitteiden mittatarkkuus paranee ja näitä voidaan käyttää tehokkaammin ilman pölypitoisuuden monitoroimiseen. 
+	
+	Kalibroinnin onnistuessa halpoja ja helposti siirreltäviä laitteita voitaisiin käyttää alueellisesti tarkempaan ilman pölypitoisuuden monitorointiin. Nykyisillä ammattilaistason laitteilla tätä ei voida toteuttaa helposti eikä ilman suuria kustannnuksia.
+	
+	
+	
+	\chapter{Kirjallisuuskartoitus}
+	
+	Kirjallisuuskartoitus tehdään hakemalla artikkeleita google scholarista ja pubmedista. Lisäksi tutustutaan laitevalmistajien dokumentaatioon. Hakusanoja voivat olla esim: Machine learning, Gradient Boost, XGBoost, Particulate matter sensors ja particulate matter sensor calibration.
+	
+	Kalibrointitutkimusta ilman kaasupitoisuuksien mittaamiseen on tehty jonkin verran mutta partikkelipitoisuuden mittatulosten kalibroinnin osalta tutkimus on huomattavasti suppeampaa. Halpoja sensoreita on kuitenkin onnistuneesti parannettu koneoppimismallien avulla. \parencite{pm10calib}
+	
+	Ehkäpä tärkeimpiä metodilähteitä tämän työn osalta ovat XGBoostia käsittelevät artikkelit kuten esim. Chenin ja Guestrin (2016) artikkeli "XGBoost: A Scalable Tree Boosting System".
+	
+	Toistaiseksi tätä työtä varten ei ole kuitenkaan systemaattisesti kerätty ja muotoiltu kirjallisuutta.
+	
+	\chapter{Tutkimuskysymys ja hypoteesi}
+	
+	Tutkimuskysymys: Voidaanko halpojen sensoreiden mittatarkkuutta parantaa koneoppimismallien avulla?
+	
+	Hypoteesi: Halpojen sensoreiden mittatarkkuutta voidaan parantaa koneoppimismallien avulla.
+	
+	\chapter{Tutkimusstrategia}
+	
+	Tutkimus on määrällinen ja luonteeltaan kokeellinen. Menetelmänä käytetään rinnakkaismittausta, jossa Fidas 200 E -referenssilaite, Sensirionin SEN54-anturi ja Renkeerin RS-FSXCS-N01-3-sääasema keräävät dataa samassa sijainnissa Kokkolan teollisuusalueen läheisyydessä.
+	Vuonna 2025 kerätyn aineiston avulla koulutetaan XGBoost-malleja, jotka ennustavat Fidas 200 E -laitteen mittaamia PM10-arvoja SEN54-anturin ja sääaseman datan perusteella. Mallien suorituskykyä arvioidaan vertaamalla ennusteita referenssiarvoihin vuoden 2026 aineistolla. Mallien suorituskyvyn arvioinnissa käytetään esimerkiksi keskimääräistä absoluuttista virhettä (MAE), keskineliövirheen neliöjuurta (RMSE) ja selitysastetta (R²). 
+	
+	\chapter{Aineiston keruu}
+	
+	Mittausaineisto koostui PM10-pitoisuuksista sekä lämpötila-, kosteus- ja tuulitiedoista. SEN54-anturi mittasi PM10-pitoisuuden, lämpötilan ja kosteuden, ja tuulitiedot saatiin Renkeerin sääasemalta. PM10- ja tuulidatan aikaresoluutio oli 1 minuutti sekä lämpötila- ja kosteusdatan 5 minuuttia. LoRa-anturisolmu keräsi datan ja lähetti sen 10 minuutin välein LoRaWAN-yhdyskäytävälle, josta se siirrettiin 5G-verkon kautta InfluxDB-tietokantaan. Fidas 200 E -referenssilaitteen PM10-arvot saatiin 2 minuutin resoluutiolla asemaa ylläpitäviltä viranomaisilta.
+	
+	
+	\chapter{Aineiston analyysi}
+	
+	Esikäsittelyssä poistettiin välin 0–1000 µg/m³ ulkopuoliset PM10-arvot, ja PM10-data käsiteltiin Kalman-suodattimella. SEN54- ja säädata uudelleennäytteistettiin 10 minuutin tai 1 tunnin resoluutioon kalibrointimallin mukaan, ja enintään 6 tunnin aukot säämuuttujissa imputoitiin. Tuulen suunta ja nopeus muunnettiin kahdeksi vektorikomponentiksi, ja lisäksi muodostettiin vuorokaudenaikaa ja viikonpäivää kuvaavat sini- ja kosinimuuttujat. Lisäksi muodostettiin PM10-arvon ensimmäinen ja toinen derivaatta, jolloin syötemuuttujia oli yhteensä 11. Aineisto jaettiin aikajärjestyksessä: koulutusdata oli (77 päivää), validointidata oli 31 päivää ja testidata 153 päivää. Aineisto sijoittui ajallisesti vuosina 2025 ja 2026 touko–syyskuu välille.
+	
+	Mallina käytettiin XGBoost-regressiomallia. Aineisto jaettiin aikajärjestyksessä koulutusjoukkoon. Hyperparametrit optimoitiin Bayes-haulla (50 iteraatiota) käyttäen kolmiosaista aikasarjaristiinvalidointia ja häviöfunktiona keskimääräistä absoluuttista virhettä (MAE). Optimoitavia parametreja olivat n_estimators (100–400), max_depth (1–10), learning_rate (0,01–0,1), subsample (0,3–1), col_sample (0,5–1) ja reg_alpha (0–5).
+	
+	Lopullinen malli koulutettiin parhailla hyperparametreilla koko koulutusjoukolla. Puiden määrää rajoitettiin aikaisella pysäytyksellä, eli koulutus keskeytettiin, jos validointijoukon MAE ei parantunut 25 iteraatioon. Tavoitefunktiona oli MAE.
+	
+	
+	
+	\printbibliography
+	
+	
+\end{document}

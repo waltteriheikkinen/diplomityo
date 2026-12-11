@@ -22,8 +22,7 @@
 	
 	\title{Tutkimussuunnitelma}
 	\studyline{Datatiede ja koneoppiminen}
-	\tiivistelma{%
-		Tämä sisältää diplomityön karkean tutkimussuunnitelman}
+	\tiivistelma{Tämä sisältää diplomityön tutkimussuunnitelman}
 	
 	
 	\author{Waltteri Heikkinen}
@@ -42,7 +41,7 @@
 	
 	\avainsanat{XGBoost, Koneoppiminen, PM10, kalibrointi}
 	
-	\abstract{Tämä sisältää diplomityön karkean tutkimussuunnitelman}
+	\abstract{Tämä sisältää diplomityön tutkimussuunnitelman}
 	
 	\keywords{XGBoost, Koneoppiminen, PM10, kalibrointi}
 	
@@ -68,7 +67,7 @@
 	
 	Kalibrointitutkimusta ilman kaasupitoisuuksien mittaamiseen on tehty jonkin verran mutta partikkelipitoisuuden mittatulosten kalibroinnin osalta tutkimus on huomattavasti suppeampaa. Halpoja sensoreita on kuitenkin onnistuneesti parannettu koneoppimismallien avulla. \parencite{pm10calib}
 	
-	Ehkäpä tärkeimpiä metodilähteitä tämän työn osalta ovat XGBoostia käsittelevät artikkelit kuten esim. Chenin ja Guestrin (2016) artikkeli \parencite{XGBoost}.
+	Ehkäpä tärkeimpiä metodilähteitä tämän työn osalta ovat XGBoostia käsittelevät artikkelit kuten esim. Chenin ja Guestrin (2016) artikkeli "XGBoost: A Scalable Tree Boosting System".
 	
 	Toistaiseksi tätä työtä varten ei ole kuitenkaan systemaattisesti kerätty ja muotoiltu kirjallisuutta.
 	
@@ -78,17 +77,26 @@
 	
 	Hypoteesi: Halpojen sensoreiden mittatarkkuutta voidaan parantaa koneoppimismallien avulla.
 	
-	\chapter{Tutkimusstrategia/metodi ja sen valintaperusteet}
+	\chapter{Tutkimusstrategia}
 	
-	Koulutetaan XGBoost malli ennustamaan Fidas 200 E laitteen arvoja Sensirion SEN54 datan sekä ilmastomuuttujien perusteella
+	Tutkimus on määrällinen ja luonteeltaan kokeellinen. Menetelmänä käytetään rinnakkaismittausta, jossa Fidas 200 E -referenssilaite, Sensirionin SEN54-anturi ja Renkeerin RS-FSXCS-N01-3-sääasema keräävät dataa samassa sijainnissa Kokkolan teollisuusalueen läheisyydessä.
+	Vuonna 2025 kerätyn aineiston avulla koulutetaan XGBoost-malleja, jotka ennustavat Fidas 200 E -laitteen mittaamia PM10-arvoja SEN54-anturin ja sääaseman datan perusteella. Mallien suorituskykyä arvioidaan vertaamalla ennusteita referenssiarvoihin vuoden 2026 aineistolla. Mallien suorituskyvyn arvioinnissa käytetään esimerkiksi keskimääräistä absoluuttista virhettä (MAE), keskineliövirheen neliöjuurta (RMSE) ja selitysastetta (R²). 
 	
 	\chapter{Aineiston keruu}
 	
-	Aineisto kerättiin Kokkolassa ilmatieteen laitoksen mittausasemalta. Sensirionin data kerättiin Kokkolan yliopistokeskus Chydeniuksen omilla laitteilla ja ilmatieteenlaitoksen data saatiin ilmatieteteen laitokselta. Data on vuosilta 2025 ja 2026. Data talletetaan yliopistokeskus Chydeniuksen toimesta.
+	Mittausaineisto koostui PM10-pitoisuuksista sekä lämpötila-, kosteus- ja tuulitiedoista. SEN54-anturi mittasi PM10-pitoisuuden, lämpötilan ja kosteuden, ja tuulitiedot saatiin Renkeerin sääasemalta. PM10- ja tuulidatan aikaresoluutio oli 1 minuutti sekä lämpötila- ja kosteusdatan 5 minuuttia. LoRa-anturisolmu keräsi datan ja lähetti sen 10 minuutin välein LoRaWAN-yhdyskäytävälle, josta se siirrettiin 5G-verkon kautta InfluxDB-tietokantaan. Fidas 200 E -referenssilaitteen PM10-arvot saatiin 2 minuutin resoluutiolla asemaa ylläpitäviltä viranomaisilta.
+	
 	
 	\chapter{Aineiston analyysi}
 	
-	Koko analyysi tehtiin pythonilla. Tämä sisältää datan esikäsittelyn, mallien kouluttamisen ja tulosten esittelyn.
+	Esikäsittelyssä poistettiin välin 0–1000 µg/m³ ulkopuoliset PM10-arvot, ja PM10-data käsiteltiin Kalman-suodattimella. SEN54- ja säädata uudelleennäytteistettiin 10 minuutin tai 1 tunnin resoluutioon kalibrointimallin mukaan, ja enintään 6 tunnin aukot säämuuttujissa imputoitiin. Tuulen suunta ja nopeus muunnettiin kahdeksi vektorikomponentiksi, ja lisäksi muodostettiin vuorokaudenaikaa ja viikonpäivää kuvaavat sini- ja kosinimuuttujat. Lisäksi muodostettiin PM10-arvon ensimmäinen ja toinen derivaatta, jolloin syötemuuttujia oli yhteensä 11. Aineisto jaettiin aikajärjestyksessä: koulutusdata oli (77 päivää), validointidata oli 31 päivää ja testidata 153 päivää. Aineisto sijoittui ajallisesti vuosina 2025 ja 2026 touko–syyskuu välille.
+	
+	Mallina käytettiin XGBoost-regressiomallia. Aineisto jaettiin
+	aikajärjestyksessä koulutusjoukkoon. Hyperparametrit optimoitiin Bayes-haulla (50 iteraatiota) käyttäen kolmiosaista aikasarjaristiinvalidointia ja häviöfunktiona keskimääräistä absoluuttista virhettä (MAE). Optimoitavia parametreja olivat \texttt{n\_estimators} (100--400), \texttt{max\_depth} (1--10), \texttt{learning\_rate} (0,01--0,1), \texttt{subsample} (0,3--1), \texttt{colsample\_bytree} (0,5--1) ja \texttt{reg\_alpha} (0--5).
+	
+	Lopullinen malli koulutettiin parhailla hyperparametreilla koko koulutusjoukolla. Puiden määrää rajoitettiin aikaisella pysäytyksellä, eli koulutus keskeytettiin, jos validointijoukon MAE ei parantunut 25 iteraatioon. Tavoitefunktiona oli MAE.
+	
+	
 	
 	\printbibliography
 	
