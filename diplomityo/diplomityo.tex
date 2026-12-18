@@ -122,11 +122,107 @@ Tässä esimerkkiliite \parencite{XGBoost}.
 
 \chapter{Menetelmät}
 
-\section{Data ja esikäsittely}
+\section{Datan keräys}
+
+Mittausaineisto koostui hiukkasdatasta (PM10) ja siihen liittyvästä säädatasta (lämpötila, kosteus, tuuli). SEN54-anturin kalibrointia varten PM10-, lämpötila- ja kosteusdata saatiin laitteen omilta antureilta ja tuulidata Renkeerin sääasemalta. SEN54:n ja Renkeerin mittausdatan keräsi ja esikäsitteli LoRa-anturisolmu. Mittausväli riippuu kyseisestä anturista ja laitteistosta. PM10- ja tuulidatan raakadatan aikaresoluutio oli 1 min ja lämpötila- ja kosteusdatan 5 min. Fidas 200 E:n virallinen vertailumittausdata sisältää PM10-arvoja 2 minuutin resoluutiolla (säädataa ei käytetty). Solmu lähetti kerätyn datan 10(?) minuutin välein LoRa-radiolla. Vastaanottava LoRaWAN-yhdyskäytävä (GW) välitti datan 5G-verkon kautta tallennettavaksi tietokantapalvelimelle (InfluxDB). Vertailuaseman datan keräsivät manuaalisesti aseman ylläpidosta vastaavat ympäristöviranomaiset.
+
+\section{Esikäsittely}
+Ennen kalibrointimallien kouluttamista kerätty data on esikäsiteltävä.
+Sensirion SEN54:n esikäsittely sisältää tyypilliset vaiheet, kuten
+uudelleenotannan, synkronoinnin, tasoituksen ja suodatuksen. Ensin dataa
+suodatettiin poistamalla PM10-arvot, jotka eivät olleet välillä
+0--1000~$\mu\mathrm{g}/\mathrm{m}^3$. Niitä voidaan pitää poikkeavina tai epänormaaleina arvoina, sillä SEN54:n massapitoisuuden määritelty mittausalue on
+0--1000~$\mu\mathrm{g}/\mathrm{m}^3$~\parencite{SEN54}.
+
+XGBoost-mallin kehityksessä käytettiin taulukon~\ref{tbl:features} mukaisia muuttujia. Tuulen suunnan muuttamiseksi jatkuvaksi muuttujaksi asteina ilmaistut kulma-arvot muunnettiin sini- ja kosinimuuttujiksi ja yhdistettiin tuulen nopeuteen, jolloin saatiin kaksi vektorikomponenttia ($w_u$, $w_v$). Alkuperäiset tuulen suuntaa ja tuulen nopeutta kuvaavat muuttujat poistettiin tämän jälkeen.
+
+\begin{table}[ht]\centering
+	\small
+	\makebox[\textwidth][c]{%
+	\begin{tabular}{llll}
+		\toprule
+		Muuttuja & Koodinimi & Yksikkö & Lähde \\
+		\midrule
+		Kalman-suodatettu PM$_{10}$
+		& \texttt{kalman\_filtered\_pm10} & $\mu\mathrm{g}/\mathrm{m}^3$ & SEN54 \\
+		PM$_{10}$:n ensimmäinen derivaatta
+		& \texttt{pm10\_diff\_1} & $\mu\mathrm{g}/\mathrm{m}^3/dt$  & SEN54 \\
+		PM$_{10}$:n toinen derivaatta
+		& \texttt{pm10\_diff\_2} & $\mu\mathrm{g}/\mathrm{m}^3/dt$ $^2$ & SEN54 \\
+		Suhteellinen kosteus ($\mathit{RH}$)
+		& \texttt{humidity} & \% & SEN54 \\
+		Lämpötila ($T$)
+		& \texttt{temperature} & $^\circ$C & SEN54 \\
+		Tuulen itäkomponentti ($w_u$)
+		& \texttt{w\_u} & m/s & Renkeer \\
+		Tuulen pohjoiskomponentti ($w_v$)
+		& \texttt{w\_v} & m/s & Renkeer \\
+		Viikonpäivän sinikomponentti ($D_u$)
+		& \texttt{weekday\_sin} & -- & -- \\
+		Viikonpäivän kosinikomponentti ($D_v$)
+		& \texttt{weekday\_cos} & -- & -- \\
+		Vuorokaudenajan sinikomponentti ($h_u$)
+		& \texttt{hour\_sin} & -- & -- \\
+		Vuorokaudenajan kosinikomponentti ($h_v$)
+		& \texttt{hour\_cos} & -- & -- \\
+		\bottomrule
+	\end{tabular}}
+	\caption{Kalibrointimallin syötemuuttujat.}\label{tbl:features}
+\end{table}
+
+
+Seuraavaksi data otettiin uudelleen sopivaan aikaresoluutioon (10~min tai
+1~h kalibrointiresoluutiosta riippuen). Uudelleenotannassa täytettiin myös
+säämuuttujien puuttuvat arvot (molemmille malleille), jos aukon pituus oli
+enintään 6~tuntia. PM10-dataa ei imputoitu, koska Kalman-suodin
+käsittelee puuttuvat arvot. Lisäksi muodostettiin uudet jatkuvat
+aikamuuttujat: hour\_sin, hour\_cos, weekday\_sin ja
+weekday\_cos. Tämän jälkeen PM10-datasta suodatettiin.
+
+Mittausdata voi olla kohinaista ja sisältää esimerkiksi äkillisiä piikkejä,
+jotka voivat heikentää koulutuksen tulosta. Siksi PM10-data
+tasoitettiin Kalman-suotimella. Kalman-suodin lyhyesti tähän\ldots{}
+(tyyppi, yleiskuvaus, ei yksityiskohtia)
+
+Lopuksi muodostettiin kaksi uutta muuttujaa: PM10\_diff\_1 ja
+pm10\_diff\_2 (PM10:n ensimmäinen ja toinen derivaatta).
+Niiden tarkoitus on ilmaista PM-arvojen muutosnopeus.
+
+Esikäsittelyvaiheiden jälkeinen lopullinen muuttujalista sisältää
+seuraavat 11 muuttujaa: kalman\_filtered\_pm10, pm10\_diff\_1,
+pm10\_diff\_2, humidity, temperature, $w_u$ (tuulen
+nopeuden itäkomponentti), $w_v$ (tuulen nopeuden pohjoiskomponentti),
+weekday\_sin, weekday\_cos, hour\_sin ja
+hour\_cos.
+
+
+Esikäsittelyssä SEN54-sensorin keräämästä datasta poistettiin välin 0–1000 µg/m³ ulkopuoliset PM10-arvot, ja PM10-data käsiteltiin Kalman-suodattimella. SEN54- ja säädata uudelleennäytteistettiin 10 minuutin tai 1 tunnin resoluutioon kalibrointimallin mukaan, ja enintään 6 tunnin aukot säämuuttujissa imputoitiin. 
+
+Tuulen suunta ja nopeus muunnettiin kahdeksi vektorikomponentiksi.
+
+
+Vuorokaudenaikaa ja viikonpäivää kuvaaville muuttujille tehtiin sini- ja kosinimuunnokset jotta muuttujat saataisiin jatkuvaan muotoon. Sini- ja kosinimuunnokset tehtiin seuraavilla kaavoilla:
+
+\begin{equation}
+	w_u = -v_w \sin\phi_w, \qquad w_v = -v_w \cos\phi_w,
+\end{equation}
+missä $\phi_w$ on tuulen suunta asteina, $v_w$ tuulen nopeus, $w_u$ itäkomponentti ja $w_v$ pohjoiskomponentti.
+
+Lisäksi muodostettiin PM10-arvon ensimmäinen ja toinen derivaatta, jolloin syötemuuttujia oli
+yhteensä 11. 
+
+Aineisto jaettiin aikajärjestyksessä: koulutusdata oli (77 päivää), validointidata oli 31 päivää ja testidata 153 päivää. Aineisto sijoittui ajallisesti vuosina 2025 ja 2026
+touko–syyskuu välille.
 
 \section{Hyperparametrien optimointi}
+Hyperparametrit optimoitiin Bayes-haulla (50 iteraatiota) käyttäen kolmiosaista aikasarjaristiinvalidointia ja häviöfunktiona keskimääräistä absoluuttista virhettä (MAE).
+Optimoitavia parametreja olivat n\_estimators (100–400), max\_depth (1–10), learning\_rate
+(0,01–0,1), subsample (0,3–1), colsample\_bytree (0,5–1) ja reg\_alpha (0–5).
 
 \section{Koulutus ja validointi}
+Lopullinen malli koulutettiin parhailla hyperparametreilla koko koulutusjoukolla. Puiden
+määrää rajoitettiin aikaisella pysäytyksellä, eli koulutus keskeytettiin, jos validointijoukon
+MAE ei parantunut 25 iteraatioon. Tavoitefunktiona oli MAE.
 
 \section{Mallin kuvaus}
 
